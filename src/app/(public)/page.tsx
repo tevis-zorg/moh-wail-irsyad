@@ -279,7 +279,7 @@ export default async function HomePage() {
                     </div>
                     <a
                       className="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
-                      href={`/api/paper/${encodeURIComponent(paper.drive_file_id)}/preview`}
+                      href={`/api/paper/${encodeURIComponent(paper.drive_file_id)}`}
                       rel="noreferrer"
                       target="_blank"
                     >

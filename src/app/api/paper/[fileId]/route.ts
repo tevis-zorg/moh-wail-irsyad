@@ -7,12 +7,29 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const DOCUMENT_MIME_TYPES = new Set([
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.ms-powerpoint",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.google-apps.document",
+  "application/vnd.google-apps.presentation",
 ]);
+
+const GOOGLE_WORKSPACE_TYPES = new Set([
+  "application/vnd.google-apps.document",
+  "application/vnd.google-apps.presentation",
+]);
+
+const OFFICE_TO_GOOGLE_MIME: Record<string, string> = {
+  "application/msword": "application/vnd.google-apps.document",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+  "application/vnd.google-apps.document",
+  "application/vnd.ms-powerpoint": "application/vnd.google-apps.presentation",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+  "application/vnd.google-apps.presentation",
+};
+
 
 const FILE_ID_PATTERN = /^[A-Za-z0-9_-]{10,200}$/;
 
@@ -64,6 +81,10 @@ export async function GET(
     return errorResponse("Invalid file ID.", 400);
   }
 
+  if (request.headers.get("sec-fetch-dest") === "document") {
+    return errorResponse("Direct file access is not allowed.", 403)
+  }
+
   let record: { drive_file_id: string; mime_type: string } | null = null;
   try {
     const supabase = await createClient();
@@ -100,7 +121,8 @@ export async function GET(
     });
 
     const metadataMimeType = normalizeMimeType(metadataResponse.data.mimeType);
-
+    let pdfStream: Readable;
+    
     if (
       metadataResponse.status !== 200 ||
       metadataResponse.data.id !== record.drive_file_id ||
@@ -108,6 +130,12 @@ export async function GET(
       !DOCUMENT_MIME_TYPES.has(metadataMimeType)
     ) {
       return errorResponse("Paper is unavailable.", 502);
+    }
+
+    const isPdf = record.mime_type === "application/pdf";
+
+    if (!isPdf) {
+      return erorResponse("Only PDF previews are supported in preview mode.", 415)
     }
 
     const mediaResponse = await drive.files.get(
@@ -130,12 +158,21 @@ export async function GET(
       mediaResponse.data.destroy();
       return errorResponse("Paper is unavailable.", 502);
     }
-
+    
+    // "Content-Type": "upstreamMimeType",
+    // "Cache-Control": "public, max-age=60, s-maxage=300"
     const headers = new Headers({
       "Content-Type": upstreamMimeType,
-      "Cache-Control": "public, max-age=60, s-maxage=300",
+      "Content-Disposition" : "inline; filename='preview.pdf'",
+      "Cache-Control": "no-store, no-cache, must-revalidate, private",
       "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options" : "SAMEORIGIN",
     });
+
+    
+    if (upstreamMimeType === "application/pdf") {
+      headers.set("Content-Disposition", "inline");
+    }
 
     const contentLength = mediaResponse.headers["content-length"];
     if (contentLength && /^\d+$/.test(contentLength)) {
