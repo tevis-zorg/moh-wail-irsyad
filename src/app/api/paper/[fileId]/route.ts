@@ -16,20 +16,10 @@ const DOCUMENT_MIME_TYPES = new Set([
   "application/vnd.google-apps.presentation",
 ]);
 
-const GOOGLE_WORKSPACE_TYPES = new Set([
+const GOOGLE_WORKSPACE_MIME_TYPES = new Set([
   "application/vnd.google-apps.document",
   "application/vnd.google-apps.presentation",
 ]);
-
-const OFFICE_TO_GOOGLE_MIME: Record<string, string> = {
-  "application/msword": "application/vnd.google-apps.document",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-  "application/vnd.google-apps.document",
-  "application/vnd.ms-powerpoint": "application/vnd.google-apps.presentation",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-  "application/vnd.google-apps.presentation",
-};
-
 
 const FILE_ID_PATTERN = /^[A-Za-z0-9_-]{10,200}$/;
 
@@ -46,6 +36,10 @@ function errorResponse(message: string, status: number) {
   );
 }
 
+function normalizeMimeType(value: string | null | undefined) {
+  return value?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+}
+
 function getGoogleStatus(error: unknown): number | undefined {
   if (typeof error !== "object" || error === null) {
     return undefined;
@@ -55,20 +49,19 @@ function getGoogleStatus(error: unknown): number | undefined {
     return error.code;
   }
 
-  if (!("response" in error)) {
-    return undefined;
+  if ("response" in error) {
+    const response = error.response;
+    if (
+      typeof response === "object" &&
+      response !== null &&
+      "status" in response &&
+      typeof response.status === "number"
+    ) {
+      return response.status;
+    }
   }
 
-  const response = error.response;
-  if (typeof response !== "object" || response === null || !("status" in response)) {
-    return undefined;
-  }
-
-  return typeof response.status === "number" ? response.status : undefined;
-}
-
-function normalizeMimeType(value: string | null | undefined) {
-  return value?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return undefined;
 }
 
 export async function GET(
@@ -79,10 +72,6 @@ export async function GET(
 
   if (!FILE_ID_PATTERN.test(fileId)) {
     return errorResponse("Invalid file ID.", 400);
-  }
-
-  if (request.headers.get("sec-fetch-dest") === "document") {
-    return errorResponse("Direct file access is not allowed.", 403)
   }
 
   let record: { drive_file_id: string; mime_type: string } | null = null;
@@ -119,72 +108,101 @@ export async function GET(
       fields: "id,mimeType",
       supportsAllDrives: true,
     });
+    const sourceMimeType = normalizeMimeType(metadataResponse.data.mimeType);
 
-    const metadataMimeType = normalizeMimeType(metadataResponse.data.mimeType);
-    let pdfStream: Readable;
+    await drive.files.update({
+      fileId,
+      requestBody: {
+        copyRequiresWriterPermission: true,
+        downloadRestrictions: {
+          itemDownloadRestriction: { 
+            restrictedForReaders: true 
+          },
+        }
+      },
+    });
+
+    await drive.permissions.create({
+      fileId,
+      requestBody: {
+        role: 'reader',
+        type: 'anyone',
+      }
+    })
+
     
+
     if (
       metadataResponse.status !== 200 ||
       metadataResponse.data.id !== record.drive_file_id ||
-      metadataMimeType !== record.mime_type ||
-      !DOCUMENT_MIME_TYPES.has(metadataMimeType)
+      sourceMimeType !== record.mime_type ||
+      !DOCUMENT_MIME_TYPES.has(sourceMimeType)
     ) {
       return errorResponse("Paper is unavailable.", 502);
     }
 
-    const isPdf = record.mime_type === "application/pdf";
+    let mediaStream: Readable;
+    let responseMimeType: string;
+    let mediaHeaders: Record<string, string | string[] | undefined>;
+    let mediaStatus: number;
 
-    if (!isPdf) {
-      return erorResponse("Only PDF previews are supported in preview mode.", 415)
+    if (GOOGLE_WORKSPACE_MIME_TYPES.has(sourceMimeType)) {
+      const exportResponse = await drive.files.export(
+        { fileId: record.drive_file_id, mimeType: "application/pdf" },
+        { responseType: "stream" },
+      );
+
+      mediaStream = exportResponse.data;
+      mediaHeaders = exportResponse.headers as Record<string, string | string[] | undefined>;
+      mediaStatus = exportResponse.status;
+      responseMimeType = "application/pdf";
+    } else {
+      const mediaResponse = await drive.files.get(
+        {
+          fileId: record.drive_file_id,
+          alt: "media",
+          supportsAllDrives: true,
+        },
+        { responseType: "stream" },
+      );
+
+      const mediaHeaderMimeType = normalizeMimeType(mediaResponse.headers["content-type"]);
+      if (mediaHeaderMimeType && mediaHeaderMimeType !== sourceMimeType) {
+        mediaResponse.data.destroy();
+        return errorResponse("Paper is unavailable.", 502);
+      }
+
+      mediaStream = mediaResponse.data;
+      mediaHeaders = mediaResponse.headers;
+      mediaStatus = mediaResponse.status;
+      responseMimeType = sourceMimeType;
     }
 
-    const mediaResponse = await drive.files.get(
-      {
-        fileId: record.drive_file_id,
-        alt: "media",
-        supportsAllDrives: true,
-      },
-      { responseType: "stream" },
-    );
-
-    const mediaHeaderMimeType = normalizeMimeType(mediaResponse.headers["content-type"]);
-    const upstreamMimeType = mediaHeaderMimeType || metadataMimeType;
-
-    if (
-      mediaResponse.status !== 200 ||
-      (mediaHeaderMimeType && mediaHeaderMimeType !== record.mime_type) ||
-      !DOCUMENT_MIME_TYPES.has(upstreamMimeType)
-    ) {
-      mediaResponse.data.destroy();
+    if (mediaStatus !== 200) {
+      mediaStream.destroy();
       return errorResponse("Paper is unavailable.", 502);
     }
-    
-    // "Content-Type": "upstreamMimeType",
-    // "Cache-Control": "public, max-age=60, s-maxage=300"
+
     const headers = new Headers({
-      "Content-Type": upstreamMimeType,
-      "Content-Disposition" : "inline; filename='preview.pdf'",
-      "Cache-Control": "no-store, no-cache, must-revalidate, private",
+      "Content-Type": responseMimeType,
+      "Content-Disposition": "inline",
+      "Cache-Control": "no-store, private",
       "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options" : "SAMEORIGIN",
     });
 
-    
-    if (upstreamMimeType === "application/pdf") {
-      headers.set("Content-Disposition", "inline");
-    }
-
-    const contentLength = mediaResponse.headers["content-length"];
-    if (contentLength && /^\d+$/.test(contentLength)) {
+    const contentLength = mediaHeaders["content-length"];
+    if (typeof contentLength === "string" && /^\d+$/.test(contentLength)) {
       headers.set("Content-Length", contentLength);
     }
 
-    const body = Readable.toWeb(mediaResponse.data) as ReadableStream<Uint8Array>;
+    const body = Readable.toWeb(mediaStream) as ReadableStream<Uint8Array>;
     return new Response(body, { status: 200, headers });
   } catch (error) {
-    const upstreamStatus = getGoogleStatus(error);
-    const status = upstreamStatus === 404 ? 404 : 502;
+    const status = getGoogleStatus(error) === 404 ? 404 : 502;
     const message = status === 404 ? "Paper not found." : "Paper is unavailable.";
+    console.error("Google Drive paper request failed", {
+      status: getGoogleStatus(error) ?? "unknown",
+    });
     return errorResponse(message, status);
   }
 }

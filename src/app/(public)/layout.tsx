@@ -56,6 +56,11 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                     Research Papers
                   </Link>
                 </li>
+                <li>
+                  <Link className={dropdownLinkClass} href="/lab-tubuh">
+                    Lab tubuh
+                  </Link>
+                </li>
               </ul>
             </details>
             <Link className={navigationLinkClass} href="/#contact">

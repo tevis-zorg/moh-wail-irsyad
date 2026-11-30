@@ -104,11 +104,6 @@ export default async function HomePage() {
             >
               About Me
             </h2>
-             {/* <div
-              className="bg-white object-cover"
-              id="about-photos"
-            >
-            </div> */}
           </div>
 
           <div className="absolut inset-0 bg-white/60 max-w-3xl space-y-6 text-black blur-500 leading-8 sm:text-lg sm:leading-9">
@@ -280,7 +275,7 @@ export default async function HomePage() {
                     <a
                       className="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
                       href={`/api/paper/${encodeURIComponent(paper.drive_file_id)}`}
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       target="_blank"
                     >
                       Open document
