@@ -130,8 +130,6 @@ export async function GET(
       }
     })
 
-    
-
     if (
       metadataResponse.status !== 200 ||
       metadataResponse.data.id !== record.drive_file_id ||
@@ -185,10 +183,12 @@ export async function GET(
 
     const headers = new Headers({
       "Content-Type": responseMimeType,
-      "Content-Disposition": "inline",
+      "Content-Disposition": `inline; filename="paper-${fileId}"`,
       "Cache-Control": "no-store, private",
       "X-Content-Type-Options": "nosniff",
     });
+
+    console.log(headers.values);
 
     const contentLength = mediaHeaders["content-length"];
     if (typeof contentLength === "string" && /^\d+$/.test(contentLength)) {

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { getPublishedPerformances } from "../../lib/portfolio/performances";
 import type { PublishedPerformance } from "../../lib/portfolio/performances";
 import { getPublishedResearchPapers } from "../../lib/portfolio/research-papers";
+import PaperViewer from '../../components/PaperViewer';
 
 export const dynamic = "force-dynamic";
 
@@ -272,7 +273,7 @@ export default async function HomePage() {
                         </p>
                       ) : null}
                     </div>
-                    <a
+                    {/* <a
                       className="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
                       href={`/api/paper/${encodeURIComponent(paper.drive_file_id)}`}
                       rel="noopener noreferrer"
@@ -280,7 +281,12 @@ export default async function HomePage() {
                     >
                       Open document
                       <span className="sr-only">: {paper.title} (opens in a new tab)</span>
-                    </a>
+                    </a> */}
+                    <PaperViewer
+                      style="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
+                      fileId={paper.drive_file_id}
+                      title={paper.title}
+                    />
                   </article>
                 ))}
               </div>
