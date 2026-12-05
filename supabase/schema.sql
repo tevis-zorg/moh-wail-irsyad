@@ -73,3 +73,34 @@ create policy "Admins can manage research papers"
 on public.research_papers for all to authenticated
 using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
 with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Alter for performance album
+
+alter table public.performances
+  add column if not exists album_slug text,              -- groups photos of the same performance
+  add column if not exists drive_folder_id text,         -- the Drive folder this album came from
+  add column if not exists photo_sort_order integer not null default 0,
+  add column if not exists is_cover boolean not null default false,
+  add column if not exists category text not null default 'solo';
+
+alter table public.performances
+  drop constraint if exists performances_category_check;
+alter table public.performances
+  add constraint performances_category_check
+  check (category in ('solo', 'collaboration'));
+
+create index if not exists performances_album_slug_idx
+  on public.performances (album_slug);
+
+-- Only one cover per album
+create unique index if not exists performances_one_cover_per_album
+  on public.performances (album_slug)
+  where is_cover = true;
+
+  /*
+  -- Haven't implemented yet. Do it letter after other element are complete
+  update public.performances
+    set album_slug = lower(regexp_replace(title, '[^a-z0-9]+', '-', 'gi')),
+        is_cover   = true,
+        photo_sort_order = 0;
+  */
