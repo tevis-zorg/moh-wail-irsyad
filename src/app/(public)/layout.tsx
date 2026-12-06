@@ -105,8 +105,8 @@ export default function PublicLayout(
                 className="absolute right-0 z-40 mt-4 min-w-48 border border-portfolio-border bg-portfolio-header p-1 shadow-xl"
               >
                 <li>
-                  <Link className={dropdownLinkClass} href="/#photos" onClick={closeDropdown}>
-                    Photos
+                  <Link className={dropdownLinkClass} href="/#gallery" onClick={closeDropdown}>
+                    Gallery
                   </Link>
                 </li>
                 <li>
@@ -115,13 +115,8 @@ export default function PublicLayout(
                   </Link>
                 </li>
                 <li>
-                  <Link className={dropdownLinkClass} href="/lab-tubuh" onClick={closeDropdown}>
-                    Lab tubuh
-                  </Link>
-                </li>
-                <li>
-                  <Link className={dropdownLinkClass} href='/gallery' onClick={closeDropdown}>
-                    Gallery
+                  <Link className={dropdownLinkClass} href="/log-book" onClick={closeDropdown}>
+                    Log Book
                   </Link>
                 </li>
               </ul>
@@ -135,6 +130,7 @@ export default function PublicLayout(
           {/* mobile navigation */}
           <details 
           className="group relative md:hidden"
+          ref={mobileMenuRef}
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-sm border border-portfolio-border px-4 py-2 text-xs tracking-[0.14em] text-portfolio-text focus-visible:outline-portfolio-accent">
               Menu
@@ -158,15 +154,14 @@ export default function PublicLayout(
                 <li>
 
                   <details
-                  ref={mobileMenuRef}
                   >
                     <summary className="cursor-pointer list-none rounded-sm px-4 py-3 text-sm text-portfolio-muted hover:bg-white/5 hover:text-portfolio-text focus-visible:text-portfolio-text">
-                      My Works
+                      My Works ▾
                     </summary>
                     <ul className="ml-3 border-l border-portfolio-border pl-2">
                       <li>
-                        <Link className={dropdownLinkClass} href="/#photos" onClick={closeDropdown}>
-                          Photos
+                        <Link className={dropdownLinkClass} href="/#gallery" onClick={closeDropdown}>
+                          Gallery
                         </Link>
                       </li>
                       <li>
@@ -175,13 +170,8 @@ export default function PublicLayout(
                         </Link>
                       </li>
                       <li>
-                        <Link className={dropdownLinkClass} href="/lab-tubuh" onClick={closeDropdown}>
-                          Lab tubuh
-                        </Link>
-                      </li>
-                      <li>
-                        <Link className={dropdownLinkClass} href='/gallery' onClick={closeDropdown}>
-                          Gallery
+                        <Link className={dropdownLinkClass} href="/log-book" onClick={closeDropdown}>
+                          Log Book
                         </Link>
                       </li>
                     </ul>

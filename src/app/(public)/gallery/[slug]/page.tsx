@@ -13,7 +13,16 @@ export default async function AlbumPage({
     const { slug } = await params;
     const { album, photos, error } = await getAlbumBySlug(slug);
 
+    console.log(album.title);
+
     if (error) {
+        // if (photos.length === 0) {
+        //     return (
+        //         <main className='container mx-auto px-4 py-12'>
+        //             <p className='text-amber-400'>There's no photo for this performance yet.</p>
+        //         </main>
+        //     )
+        // }
         return (
             <main className='container mx-auto px-4 py-12'>
                 <p className='text-red-600'>Unable to load this performance</p>
@@ -24,7 +33,7 @@ export default async function AlbumPage({
 
     return (
         <main className='container mx-auto px-4 py-12'>
-            <Link href="/gallery" className='text-sm text-gray-600 hover:underline'>
+            <Link href="/#gallery" className='text-sm text-gray-600 hover:underline'>
                 ← Back to gallery
             </Link>
             <h1 className='mt-3 text-3xl font-bold'>{album.title}</h1>

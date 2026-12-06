@@ -1,8 +1,10 @@
 import Image from 'next/image';
-import { getPublishedPerformances } from "../../lib/portfolio/performances";
+import { getPublishedPerformances, getPublishedAlbums } from "../../lib/portfolio/performances";
 import type { PublishedPerformance } from "../../lib/portfolio/performances";
 import { getPublishedResearchPapers } from "../../lib/portfolio/research-papers";
+
 import PaperViewer from '../../components/PaperViewer';
+import { GalleryClient } from './gallery/gallery-client';
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,8 @@ export default async function HomePage() {
     getPublishedPerformances(),
     getPublishedResearchPapers(),
   ]);
+
+  const {albums, error} = await getPublishedAlbums();
 
   const photoGroups = new Map<string, PublishedPerformance[]>();
   for (const record of performancesResult.records) {
@@ -63,16 +67,16 @@ export default async function HomePage() {
             {performanceHighlights.length > 0 ? (
               performanceHighlights.map((record, index) => (
                 <a
-                  aria-label={`Open ${record.title} from ${record.event_name}`}
-                  className="relative min-h-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portfolio-accent"
-                  href={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
-                  key={record.id}
-                  rel="noreferrer"
-                  target="_blank"
+                aria-label={`Open ${record.title} from ${record.event_name}`}
+                className="relative min-h-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portfolio-accent"
+                href={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
+                key={record.id}
+                rel="noreferrer"
+                target="_blank"
                 >
                   <Image
                     alt={`${record.title} — ${record.event_name}`}
-                    className="object-cover"
+                    className="object-cover transition duration-500 hover:scale-105 hover:border-2 hover:object-contain hover:border-cyan-400"
                     fill
                     priority={index === 0}
                     sizes="(min-width: 1024px) 22vw, (min-width: 640px) 42vw, 45vw"
@@ -162,14 +166,15 @@ export default async function HomePage() {
             </p>
           </header>
 
-          <section aria-labelledby="photos-title" className="space-y-8" id="photos">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4">
+          <section aria-labelledby="photos-title" className="space-y-8" id="gallery">
+            <div 
+              className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4">
               <div>
                 <p className="mb-2 text-xs tracking-[0.18em] text-portfolio-accent">
                   PERFORMANCE ARCHIVE
                 </p>
-                <h3 className="font-serif text-3xl text-portfolio-text" id="photos-title">
-                  Photos
+                <h3 className="font-serif text-3xl text-portfolio-text">
+                  Gallery
                 </h3>
               </div>
             </div>
@@ -183,49 +188,7 @@ export default async function HomePage() {
                 No published photos are available yet.
               </p>
             ) : (
-              <div className="space-y-12">
-                {Array.from(photoGroups, ([eventName, records]) => (
-                  <section aria-label={`Photos from ${eventName}`} className="space-y-5" key={eventName}>
-                    <h4 className="font-serif text-2xl text-portfolio-text">{eventName}</h4>
-                    <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4">
-                      {records.map((record) => (
-                        <article className="min-w-[82vw] snap-start sm:min-w-[46vw] lg:min-w-[31vw]" key={record.id}>
-                          <a
-                            aria-label={`Open ${record.title} from ${record.event_name}`}
-                            className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portfolio-accent"
-                            href={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
-                            rel="noreferrer"
-                            target="_blank"
-                          >
-                            <div className="relative aspect-[4/3] overflow-hidden border border-portfolio-border bg-portfolio-background">
-                              <Image
-                                alt={`${record.title} — ${record.event_name}`}
-                                className="object-cover"
-                                fill
-                                sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 82vw"
-                                src={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
-                              />
-                            </div>
-                          </a>
-                          <div className="pt-4">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                              <h5 className="font-serif text-xl text-portfolio-text">{record.title}</h5>
-                              {record.year ? (
-                                <p className="text-xs tracking-wide text-portfolio-muted">{record.year}</p>
-                              ) : null}
-                            </div>
-                            {record.description ? (
-                              <p className="mt-2 text-sm leading-6 text-portfolio-muted">
-                                {record.description}
-                              </p>
-                            ) : null}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
+              <GalleryClient albums={albums}/>
             )}
           </section>
 
