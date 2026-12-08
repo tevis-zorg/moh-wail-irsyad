@@ -3,15 +3,16 @@ import { getPublishedPerformances, getPublishedAlbums } from "../../lib/portfoli
 import type { PublishedPerformance } from "../../lib/portfolio/performances";
 import { getPublishedResearchPapers } from "../../lib/portfolio/research-papers";
 
-import PaperViewer from '../../components/PaperViewer';
-import { GalleryClient } from './gallery/gallery-client';
+import PaperViewer from '../../components/sections/paper-sections/PaperViewer';
+import { GalleryClient } from './gallery/Gallery-Client';
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [performancesResult, papersResult] = await Promise.all([
+  const [performancesResult, papersResult, albumsResult ] = await Promise.all([
     getPublishedPerformances(),
     getPublishedResearchPapers(),
+    getPublishedAlbums(),
   ]);
 
   const {albums, error} = await getPublishedAlbums();
@@ -166,9 +167,11 @@ export default async function HomePage() {
             </p>
           </header>
 
-          <section aria-labelledby="photos-title" className="space-y-8" id="gallery">
+          <section aria-labelledby="photos-title" className="space-y-8">
             <div 
-              className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4">
+              className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4"
+              id='gallery'
+              >
               <div>
                 <p className="mb-2 text-xs tracking-[0.18em] text-portfolio-accent">
                   PERFORMANCE ARCHIVE
@@ -179,11 +182,11 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {performancesResult.error ? (
+            {albumsResult.error ? (
               <p className="border border-red-900/70 p-5 text-sm leading-7 text-red-200" role="alert">
                 Photos are temporarily unavailable. Please try again later.
               </p>
-            ) : performancesResult.records.length === 0 ? (
+            ) : albumsResult.albums.length === 0 ? (
               <p className="text-sm leading-7 text-portfolio-muted" role="status">
                 No published photos are available yet.
               </p>

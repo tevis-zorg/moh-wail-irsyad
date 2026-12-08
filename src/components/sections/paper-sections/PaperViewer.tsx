@@ -10,7 +10,7 @@ export default function PaperViewer ({ style, fileId, title }: { style:string, f
             <PDFViewer
                 className={style}
                 config={{
-                    src: srcFile,
+                    src: fileId,
                     disabledCategories: ['annotation', 'print', 'export'],
                 }}
             />

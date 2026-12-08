@@ -4,6 +4,8 @@ import { ReactNode, useRef, useEffect, useCallback } from "react";
 import { usePathname } from 'next/navigation';
 import Link from "next/link";
 
+import ScrollLink from "../../components/utiils/event-handler/scroll-link";
+
 const navigationLinkClass =
   "flex min-h-11 items-center text-sm text-portfolio-muted transition-colors hover:text-portfolio-text focus-visible:rounded-sm";
 
@@ -37,9 +39,11 @@ export default function PublicLayout(
   // 2. Auto-fold menu when user clicks or scrolls outisde menu area
   useEffect(() => {
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      console.log('[Scroll Link] Triggered!')
       const t = e.target as Node;
       const insideAny =
         desktopMenuRef.current?.contains(t) ||
+        mobileWorksRef.current?.contains(t) ||
         mobileMenuRef.current?.contains(t);
       if (!insideAny) closeDropdown();
     };
@@ -56,7 +60,7 @@ export default function PublicLayout(
       document.removeEventListener("touchstart", onPointerDown, { capture: true });
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [closeDropdown]);
+  }, [closeDropdown, pathname]);
 
 
   return (
@@ -105,14 +109,17 @@ export default function PublicLayout(
                 className="absolute right-0 z-40 mt-4 min-w-48 border border-portfolio-border bg-portfolio-header p-1 shadow-xl"
               >
                 <li>
-                  <Link className={dropdownLinkClass} href="/#gallery" onClick={closeDropdown}>
+                  <ScrollLink className={dropdownLinkClass} href="/gallery" onNavigate={closeDropdown}>
                     Gallery
-                  </Link>
+                  </ScrollLink>
                 </li>
                 <li>
-                  <Link className={dropdownLinkClass} href="/#research-papers" onClick={closeDropdown}>
+                  {/* <Link className={dropdownLinkClass} href="/#research-papers" onClick={closeDropdown}>
                     Research Papers
-                  </Link>
+                  </Link> */}
+                  <ScrollLink className={dropdownLinkClass} href="#research-papers" onNavigate={closeDropdown}>
+                    Research Papers
+                  </ScrollLink>
                 </li>
                 <li>
                   <Link className={dropdownLinkClass} href="/log-book" onClick={closeDropdown}>
