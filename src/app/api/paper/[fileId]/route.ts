@@ -74,12 +74,12 @@ export async function GET(
     return errorResponse("Invalid file ID.", 400);
   }
 
-  let record: { drive_file_id: string; mime_type: string } | null = null;
+  let record: { title: string; drive_file_id: string; mime_type: string; } | null = null;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("research_papers")
-      .select("drive_file_id, mime_type")
+      .select("title, drive_file_id, mime_type")
       .eq("drive_file_id", fileId)
       .eq("is_published", true)
       .maybeSingle();
@@ -89,6 +89,7 @@ export async function GET(
     }
 
     record = data;
+    console.log(record)
   } catch {
     return errorResponse("Paper is temporarily unavailable.", 500);
   }
@@ -105,10 +106,12 @@ export async function GET(
     const drive = getDriveClient();
     const metadataResponse = await drive.files.get({
       fileId: record.drive_file_id,
-      fields: "id,mimeType",
+      fields: "id,mimeType,title",
       supportsAllDrives: true,
     });
+    
     const sourceMimeType = normalizeMimeType(metadataResponse.data.mimeType);
+    const dbMimeType = normalizeMimeType(record.mime_type);
 
     await drive.files.update({
       fileId,
@@ -181,9 +184,10 @@ export async function GET(
       return errorResponse("Paper is unavailable.", 502);
     }
 
+    const safeFileName = record.title.replace(/[^\w.-]+/g, "_");
     const headers = new Headers({
       "Content-Type": responseMimeType,
-      "Content-Disposition": `inline; filename="paper-${fileId}"`,
+      "Content-Disposition": `inline; filename="${safeFileName}-${fileId}"`,
       "Cache-Control": "no-store, private",
       "X-Content-Type-Options": "nosniff",
     });

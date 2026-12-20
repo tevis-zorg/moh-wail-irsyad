@@ -79,7 +79,7 @@ export default async function HomePage() {
                     alt={`${record.title} — ${record.event_name}`}
                     className="object-cover transition duration-500 hover:scale-105 hover:border-2 hover:object-contain hover:border-cyan-400"
                     fill
-                    priority={index === 0}
+                    unoptimized={index === 0}
                     sizes="(min-width: 1024px) 22vw, (min-width: 640px) 42vw, 45vw"
                     src={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
                   />
@@ -219,7 +219,8 @@ export default async function HomePage() {
               </p>
             ) : (
               <div className="divide-y divide-portfolio-border/70 border-y border-portfolio-border/70">
-                {papersResult.records.map((paper) => (
+                {papersResult.records.map(
+                  (paper) => (
                   <article className="grid gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center" key={paper.id}>
                     <div className="min-w-0">
                       <h4 className="font-serif text-xl leading-snug text-portfolio-text sm:text-2xl">
@@ -238,21 +239,13 @@ export default async function HomePage() {
                           {paper.abstract}
                         </p>
                       ) : null}
+
+                      <PaperViewer
+                        style="inline-flex py-8 min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
+                        fileId={`/api/paper/${paper.drive_file_id}`}
+                        title={paper.title}
+                      />
                     </div>
-                    {/* <a
-                      className="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
-                      href={`/api/paper/${encodeURIComponent(paper.drive_file_id)}`}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      Open document
-                      <span className="sr-only">: {paper.title} (opens in a new tab)</span>
-                    </a> */}
-                    <PaperViewer
-                      style="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
-                      fileId={paper.drive_file_id}
-                      title={paper.title}
-                    />
                   </article>
                 ))}
               </div>

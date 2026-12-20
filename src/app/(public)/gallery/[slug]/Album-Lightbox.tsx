@@ -40,10 +40,11 @@ export function AlbumLightbox({ photos }: { photos:AlbumPhoto[] }) {
                         <div>
                             <Image
                                 src = {`/api/image/${photo.drive_file_id}`}
-                                alt=""
+                                alt={photo.event_name}
                                 fill
                                 className='object-cover transition duration-300 hover:scale-105'
                                 sizes='100vh'
+                                unoptimized
                             />
                         </div>
                     </button>
@@ -73,7 +74,7 @@ export function AlbumLightbox({ photos }: { photos:AlbumPhoto[] }) {
                             fill
                             className='object-contain'
                             sizes='100vh'
-                            priority
+                            unoptimized
                         />
                     </div>
                     <button
