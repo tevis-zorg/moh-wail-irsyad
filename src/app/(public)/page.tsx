@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { getPublishedPerformances, getPublishedAlbums } from "../../lib/portfolio/performances";
 import type { PublishedPerformance } from "../../lib/portfolio/performances";
-import { getPublishedResearchPapers } from "../../lib/portfolio/research-papers";
+import { getPublishedResearchPapers, type PublishedResearchPaper } from "../../lib/portfolio/research-papers";
 
 import PaperViewer from '../../components/sections/paper-sections/PaperViewer';
 import { GalleryClient } from './gallery/Gallery-Client';
@@ -210,46 +210,55 @@ export default async function HomePage() {
             </div>
 
             {papersResult.error ? (
-              <p className="border border-red-900/70 p-5 text-sm leading-7 text-red-200" role="alert">
-                Research papers are temporarily unavailable. Please try again later.
-              </p>
-            ) : papersResult.records.length === 0 ? (
-              <p className="text-sm leading-7 text-portfolio-muted" role="status">
-                No published research papers are available yet.
-              </p>
-            ) : (
-              <div className="divide-y divide-portfolio-border/70 border-y border-portfolio-border/70">
-                {papersResult.records.map(
-                  (paper) => (
-                  <article className="grid gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center" key={paper.id}>
-                    <div className="min-w-0">
-                      <h4 className="font-serif text-xl leading-snug text-portfolio-text sm:text-2xl">
-                        {paper.title}
-                      </h4>
-                      {paper.authors ? (
-                        <p className="mt-2 text-sm leading-6 text-portfolio-muted">{paper.authors}</p>
-                      ) : null}
-                      {paper.publication_name || paper.year ? (
-                        <p className="mt-1 text-sm leading-6 text-portfolio-muted">
-                          {[paper.publication_name, paper.year].filter(Boolean).join(" · ")}
-                        </p>
-                      ) : null}
-                      {paper.abstract ? (
-                        <p className="mt-4 max-w-3xl text-sm leading-7 text-portfolio-muted">
-                          {paper.abstract}
-                        </p>
-                      ) : null}
+                <p className="border border-red-900/70 p-5 text-sm leading-7 text-red-200" role="alert">
+                  Research papers are temporarily unavailable. Please try again later.
+                </p>
+              ) : papersResult.records.length === 0 ? (
+                <p className="text-sm leading-7 text-portfolio-muted" role="status">
+                  No published research papers are available yet.
+                </p>
+              ) : (
+                <div 
+                  className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4"
+                  id='research-paper'
+                >
+                  {papersResult.records.map(
+                      (paper: PublishedResearchPaper) => (
+                        <article 
+                          className="flex flex-wrap gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center" 
+                          key={paper.id}
+                        >
+                          <div className="min-w-0">
+                            <h3 className="font-serif text-xl leading-snug text-portfolio-text md:text-2xl">
+                              {paper.title}
+                            </h3>
+                            {paper.authors ? (
+                              <p className="mt-2 text-sm leading-6 text-portfolio-muted">{paper.authors}</p>
+                            ) : null}
+                            {paper.publication_name || paper.year ? (
+                              <p className="mt-1 text-sm leading-6 text-portfolio-muted">
+                                {[paper.publication_name, paper.year].filter(Boolean).join(" · ")}
+                              </p>
+                            ) : null}
+                            {paper.abstract ? (
+                              <p className="mt-4 max-w-3xl text-sm leading-7 text-portfolio-muted">
+                                {paper.abstract}
+                              </p>
+                            ) : null}
 
-                      <PaperViewer
-                        style="inline-flex py-8 min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
-                        fileId={`/api/paper/${paper.drive_file_id}`}
-                        title={paper.title}
-                      />
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
+                            <PaperViewer
+                              className="grid py-8 min-h-11 w-fit items-center border-b border-portfolio-accent px-1"
+                              fileId={`/api/paper/${paper.drive_file_id}`}
+                              title={paper.title}
+                            />
+                          </div>
+                        </article>
+                      )
+                    )
+                  }
+                </div>
+              )
+            }
           </section>
         </div>
       </section>

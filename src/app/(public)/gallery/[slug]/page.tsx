@@ -24,7 +24,7 @@ export default async function AlbumPage({
         console.log(photos.length)
         return (
             <main className='container mx-auto px-4 py-12'>
-                <Link href="/gallery" className=' mb-8 text-md font-bold text-gray-600 transition duration-300 hover:border-2 hover:bg-portfolio-background hover:text-cyan-400'>
+                <Link href="/#gallery" className=' mb-8 text-md font-bold text-gray-600 transition duration-300 hover:border-2 hover:bg-portfolio-background hover:text-cyan-400'>
                 ← Back to Gallery
                 </Link>
                 <p className='text-red-600'>Unable to load this performance</p>

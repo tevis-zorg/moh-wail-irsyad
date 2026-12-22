@@ -75,6 +75,7 @@ export async function GET(
   }
 
   let record: { title: string; drive_file_id: string; mime_type: string; } | null = null;
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -106,41 +107,58 @@ export async function GET(
     const drive = getDriveClient();
     const metadataResponse = await drive.files.get({
       fileId: record.drive_file_id,
-      fields: "id,mimeType,title",
+      fields: "id,mimeType,name",
       supportsAllDrives: true,
     });
     
     const sourceMimeType = normalizeMimeType(metadataResponse.data.mimeType);
     const dbMimeType = normalizeMimeType(record.mime_type);
-
-    await drive.files.update({
-      fileId,
-      requestBody: {
-        copyRequiresWriterPermission: true,
-        downloadRestrictions: {
-          itemDownloadRestriction: { 
-            restrictedForReaders: true 
-          },
-        }
-      },
-    });
-
-    await drive.permissions.create({
-      fileId,
-      requestBody: {
-        role: 'reader',
-        type: 'anyone',
-      }
-    })
-
+    const isWorkSpace = GOOGLE_WORKSPACE_MIME_TYPES.has(sourceMimeType);    
+    
     if (
       metadataResponse.status !== 200 ||
       metadataResponse.data.id !== record.drive_file_id ||
-      sourceMimeType !== record.mime_type ||
+      (!isWorkSpace && dbMimeType && sourceMimeType !== dbMimeType) ||
       !DOCUMENT_MIME_TYPES.has(sourceMimeType)
     ) {
       return errorResponse("Paper is unavailable.", 502);
     }
+
+    // try {
+    //   await drive.permissions.create(
+    //     {
+    //       fileId: record.drive_file_id,
+    //       requestBody: {
+    //         role: 'reader',
+    //         type: 'anyone',
+    //       },
+    //       supportsAllDrives: true,
+    //     }
+    //   )
+    // } catch (error) {
+    //   if (getGoogleStatus(error) !== 409) throw error; // Ignore if request already exist.
+    // }
+
+    // try {
+    //   await drive.files.update({
+    //     fileId,
+    //     requestBody: {
+    //       copyRequiresWriterPermission: true,
+    //       downloadRestrictions: {
+    //         itemDownloadRestriction: { 
+    //           restrictedForReaders: true 
+    //         },
+    //       },
+    //     },
+    //     supportsAllDrives: true,
+    //   });
+    // } catch (error) {
+    //   console.error("Drive restriction update failed.", {
+    //     status: getGoogleStatus(error) ?? "uknown",
+    //     errMessage: error instanceof Error ? error.message : error,
+    //     causeMessage: error instanceof Error ? error.cause : error,
+    //   })
+    // }
 
     let mediaStream: Readable;
     let responseMimeType: string;
@@ -168,7 +186,11 @@ export async function GET(
       );
 
       const mediaHeaderMimeType = normalizeMimeType(mediaResponse.headers["content-type"]);
-      if (mediaHeaderMimeType && mediaHeaderMimeType !== sourceMimeType) {
+      if (
+        mediaHeaderMimeType && 
+        mediaHeaderMimeType !== "application/octet-stream" &&
+        mediaHeaderMimeType !== sourceMimeType
+      ) {
         mediaResponse.data.destroy();
         return errorResponse("Paper is unavailable.", 502);
       }
@@ -192,20 +214,20 @@ export async function GET(
       "X-Content-Type-Options": "nosniff",
     });
 
-    console.log(headers.values);
-
     const contentLength = mediaHeaders["content-length"];
     if (typeof contentLength === "string" && /^\d+$/.test(contentLength)) {
       headers.set("Content-Length", contentLength);
     }
-
+    
     const body = Readable.toWeb(mediaStream) as ReadableStream<Uint8Array>;
     return new Response(body, { status: 200, headers });
+    
   } catch (error) {
     const status = getGoogleStatus(error) === 404 ? 404 : 502;
     const message = status === 404 ? "Paper not found." : "Paper is unavailable.";
     console.error("Google Drive paper request failed", {
       status: getGoogleStatus(error) ?? "unknown",
+      message: error instanceof Error ? error.message : error,
     });
     return errorResponse(message, status);
   }

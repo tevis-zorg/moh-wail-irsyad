@@ -20,16 +20,21 @@ const config: ViewerConfig = {
             ]
         )
         .add('acme:chapters', {to: 'main', section: 'end'})
+        .add('view:fullscreen', {to: 'document'})
+        .remove('menu:download', {from: 'document'})
 }
 
-export default function PaperViewer ({ style, fileId, title }: { style:string, fileId: string, title: string }) {
+export default function PaperViewer ({ className, fileId, title }: { className:string, fileId: string, title: string }) {
     
     // const srcFile = `/api/paper/${ encodeURIComponent(fileId) }`
     console.log(fileId)
     return (
-        <div>
-            <PDFViewer src={fileId} {...config} className={style}/>
-            <h3>Is it functioning?</h3>
+        <div className={className}>
+            <PDFViewer 
+                src={fileId} 
+                {...config}
+                style={{ height: "100vh", width: "80vh"}}
+            />
             <span className="sr-only"> {title} (opens in a new tab) </span>
         </div>
     )
