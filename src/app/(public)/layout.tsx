@@ -4,6 +4,8 @@ import { ReactNode, useRef, useEffect, useCallback } from "react";
 import { usePathname } from 'next/navigation';
 import Link from "next/link";
 
+import ScrollLink from "../../components/utiils/event-handler/scroll-link";
+
 const navigationLinkClass =
   "flex min-h-11 items-center text-sm text-portfolio-muted transition-colors hover:text-portfolio-text focus-visible:rounded-sm";
 
@@ -37,9 +39,11 @@ export default function PublicLayout(
   // 2. Auto-fold menu when user clicks or scrolls outisde menu area
   useEffect(() => {
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      console.log('[Scroll Link] Triggered!')
       const t = e.target as Node;
       const insideAny =
         desktopMenuRef.current?.contains(t) ||
+        mobileWorksRef.current?.contains(t) ||
         mobileMenuRef.current?.contains(t);
       if (!insideAny) closeDropdown();
     };
@@ -56,7 +60,7 @@ export default function PublicLayout(
       document.removeEventListener("touchstart", onPointerDown, { capture: true });
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [closeDropdown]);
+  }, [closeDropdown, pathname]);
 
 
   return (
@@ -105,23 +109,21 @@ export default function PublicLayout(
                 className="absolute right-0 z-40 mt-4 min-w-48 border border-portfolio-border bg-portfolio-header p-1 shadow-xl"
               >
                 <li>
-                  <Link className={dropdownLinkClass} href="/#photos" onClick={closeDropdown}>
-                    Photos
-                  </Link>
-                </li>
-                <li>
-                  <Link className={dropdownLinkClass} href="/#research-papers" onClick={closeDropdown}>
-                    Research Papers
-                  </Link>
-                </li>
-                <li>
-                  <Link className={dropdownLinkClass} href="/lab-tubuh" onClick={closeDropdown}>
-                    Lab tubuh
-                  </Link>
-                </li>
-                <li>
-                  <Link className={dropdownLinkClass} href='/gallery' onClick={closeDropdown}>
+                  <ScrollLink className={dropdownLinkClass} href="/gallery" onNavigate={closeDropdown}>
                     Gallery
+                  </ScrollLink>
+                </li>
+                <li>
+                  {/* <Link className={dropdownLinkClass} href="/#research-papers" onClick={closeDropdown}>
+                    Research Papers
+                  </Link> */}
+                  <ScrollLink className={dropdownLinkClass} href="#research-papers" onNavigate={closeDropdown}>
+                    Research Papers
+                  </ScrollLink>
+                </li>
+                <li>
+                  <Link className={dropdownLinkClass} href="/log-book" onClick={closeDropdown}>
+                    Log Book
                   </Link>
                 </li>
               </ul>
@@ -135,6 +137,7 @@ export default function PublicLayout(
           {/* mobile navigation */}
           <details 
           className="group relative md:hidden"
+          ref={mobileMenuRef}
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-sm border border-portfolio-border px-4 py-2 text-xs tracking-[0.14em] text-portfolio-text focus-visible:outline-portfolio-accent">
               Menu
@@ -158,15 +161,14 @@ export default function PublicLayout(
                 <li>
 
                   <details
-                  ref={mobileMenuRef}
                   >
                     <summary className="cursor-pointer list-none rounded-sm px-4 py-3 text-sm text-portfolio-muted hover:bg-white/5 hover:text-portfolio-text focus-visible:text-portfolio-text">
-                      My Works
+                      My Works ▾
                     </summary>
                     <ul className="ml-3 border-l border-portfolio-border pl-2">
                       <li>
-                        <Link className={dropdownLinkClass} href="/#photos" onClick={closeDropdown}>
-                          Photos
+                        <Link className={dropdownLinkClass} href="/#gallery" onClick={closeDropdown}>
+                          Gallery
                         </Link>
                       </li>
                       <li>
@@ -175,13 +177,8 @@ export default function PublicLayout(
                         </Link>
                       </li>
                       <li>
-                        <Link className={dropdownLinkClass} href="/lab-tubuh" onClick={closeDropdown}>
-                          Lab tubuh
-                        </Link>
-                      </li>
-                      <li>
-                        <Link className={dropdownLinkClass} href='/gallery' onClick={closeDropdown}>
-                          Gallery
+                        <Link className={dropdownLinkClass} href="/log-book" onClick={closeDropdown}>
+                          Log Book
                         </Link>
                       </li>
                     </ul>

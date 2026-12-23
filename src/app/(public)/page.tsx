@@ -1,16 +1,21 @@
 import Image from 'next/image';
-import { getPublishedPerformances } from "../../lib/portfolio/performances";
+import { getPublishedPerformances, getPublishedAlbums } from "../../lib/portfolio/performances";
 import type { PublishedPerformance } from "../../lib/portfolio/performances";
-import { getPublishedResearchPapers } from "../../lib/portfolio/research-papers";
-import PaperViewer from '../../components/PaperViewer';
+import { getPublishedResearchPapers, type PublishedResearchPaper } from "../../lib/portfolio/research-papers";
+
+import PaperViewer from '../../components/sections/paper-sections/PaperViewer';
+import { GalleryClient } from './gallery/Gallery-Client';
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [performancesResult, papersResult] = await Promise.all([
+  const [performancesResult, papersResult, albumsResult ] = await Promise.all([
     getPublishedPerformances(),
     getPublishedResearchPapers(),
+    getPublishedAlbums(),
   ]);
+
+  const {albums, error} = await getPublishedAlbums();
 
   const photoGroups = new Map<string, PublishedPerformance[]>();
   for (const record of performancesResult.records) {
@@ -63,18 +68,18 @@ export default async function HomePage() {
             {performanceHighlights.length > 0 ? (
               performanceHighlights.map((record, index) => (
                 <a
-                  aria-label={`Open ${record.title} from ${record.event_name}`}
-                  className="relative min-h-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portfolio-accent"
-                  href={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
-                  key={record.id}
-                  rel="noreferrer"
-                  target="_blank"
+                aria-label={`Open ${record.title} from ${record.event_name}`}
+                className="relative min-h-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portfolio-accent"
+                href={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
+                key={record.id}
+                rel="noreferrer"
+                target="_blank"
                 >
                   <Image
                     alt={`${record.title} — ${record.event_name}`}
-                    className="object-cover"
+                    className="object-cover transition duration-500 hover:scale-105 hover:border-2 hover:object-contain hover:border-cyan-400"
                     fill
-                    priority={index === 0}
+                    unoptimized={index === 0}
                     sizes="(min-width: 1024px) 22vw, (min-width: 640px) 42vw, 45vw"
                     src={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
                   />
@@ -162,70 +167,31 @@ export default async function HomePage() {
             </p>
           </header>
 
-          <section aria-labelledby="photos-title" className="space-y-8" id="photos">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4">
+          <section aria-labelledby="photos-title" className="space-y-8">
+            <div 
+              className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4"
+              id='gallery'
+              >
               <div>
                 <p className="mb-2 text-xs tracking-[0.18em] text-portfolio-accent">
                   PERFORMANCE ARCHIVE
                 </p>
-                <h3 className="font-serif text-3xl text-portfolio-text" id="photos-title">
-                  Photos
+                <h3 className="font-serif text-3xl text-portfolio-text">
+                  Gallery
                 </h3>
               </div>
             </div>
 
-            {performancesResult.error ? (
+            {albumsResult.error ? (
               <p className="border border-red-900/70 p-5 text-sm leading-7 text-red-200" role="alert">
                 Photos are temporarily unavailable. Please try again later.
               </p>
-            ) : performancesResult.records.length === 0 ? (
+            ) : albumsResult.albums.length === 0 ? (
               <p className="text-sm leading-7 text-portfolio-muted" role="status">
                 No published photos are available yet.
               </p>
             ) : (
-              <div className="space-y-12">
-                {Array.from(photoGroups, ([eventName, records]) => (
-                  <section aria-label={`Photos from ${eventName}`} className="space-y-5" key={eventName}>
-                    <h4 className="font-serif text-2xl text-portfolio-text">{eventName}</h4>
-                    <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4">
-                      {records.map((record) => (
-                        <article className="min-w-[82vw] snap-start sm:min-w-[46vw] lg:min-w-[31vw]" key={record.id}>
-                          <a
-                            aria-label={`Open ${record.title} from ${record.event_name}`}
-                            className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portfolio-accent"
-                            href={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
-                            rel="noreferrer"
-                            target="_blank"
-                          >
-                            <div className="relative aspect-[4/3] overflow-hidden border border-portfolio-border bg-portfolio-background">
-                              <Image
-                                alt={`${record.title} — ${record.event_name}`}
-                                className="object-cover"
-                                fill
-                                sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 82vw"
-                                src={`/api/image/${encodeURIComponent(record.drive_file_id)}`}
-                              />
-                            </div>
-                          </a>
-                          <div className="pt-4">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                              <h5 className="font-serif text-xl text-portfolio-text">{record.title}</h5>
-                              {record.year ? (
-                                <p className="text-xs tracking-wide text-portfolio-muted">{record.year}</p>
-                              ) : null}
-                            </div>
-                            {record.description ? (
-                              <p className="mt-2 text-sm leading-6 text-portfolio-muted">
-                                {record.description}
-                              </p>
-                            ) : null}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
+              <GalleryClient albums={albums}/>
             )}
           </section>
 
@@ -244,57 +210,55 @@ export default async function HomePage() {
             </div>
 
             {papersResult.error ? (
-              <p className="border border-red-900/70 p-5 text-sm leading-7 text-red-200" role="alert">
-                Research papers are temporarily unavailable. Please try again later.
-              </p>
-            ) : papersResult.records.length === 0 ? (
-              <p className="text-sm leading-7 text-portfolio-muted" role="status">
-                No published research papers are available yet.
-              </p>
-            ) : (
-              <div className="divide-y divide-portfolio-border/70 border-y border-portfolio-border/70">
-                {papersResult.records.map((paper) => (
-                  <article className="grid gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center" key={paper.id}>
-                    <div className="min-w-0">
-                      <h4 className="font-serif text-xl leading-snug text-portfolio-text sm:text-2xl">
-                        {paper.title}
-                      </h4>
-                      {paper.authors ? (
-                        <p className="mt-2 text-sm leading-6 text-portfolio-muted">{paper.authors}</p>
-                      ) : null}
-                      {paper.publication_name || paper.year ? (
-                        <p className="mt-1 text-sm leading-6 text-portfolio-muted">
-                          {[paper.publication_name, paper.year].filter(Boolean).join(" · ")}
-                        </p>
-                      ) : null}
-                      {paper.abstract ? (
-                        <p className="mt-4 max-w-3xl text-sm leading-7 text-portfolio-muted">
-                          {paper.abstract}
-                        </p>
-                      ) : null}
-                    </div>
-                    {/* <a
-                      className="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
-                      href={`/api/paper/${encodeURIComponent(paper.drive_file_id)}`}
-<<<<<<< HEAD
-                      rel="noreferrer"
-=======
-                      rel="noopener noreferrer"
->>>>>>> dev-branch-Vol1
-                      target="_blank"
-                    >
-                      Open document
-                      <span className="sr-only">: {paper.title} (opens in a new tab)</span>
-                    </a> */}
-                    <PaperViewer
-                      style="inline-flex min-h-11 w-fit items-center border-b border-portfolio-accent px-1 text-sm text-portfolio-accent transition-colors hover:text-portfolio-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-portfolio-accent"
-                      fileId={paper.drive_file_id}
-                      title={paper.title}
-                    />
-                  </article>
-                ))}
-              </div>
-            )}
+                <p className="border border-red-900/70 p-5 text-sm leading-7 text-red-200" role="alert">
+                  Research papers are temporarily unavailable. Please try again later.
+                </p>
+              ) : papersResult.records.length === 0 ? (
+                <p className="text-sm leading-7 text-portfolio-muted" role="status">
+                  No published research papers are available yet.
+                </p>
+              ) : (
+                <div 
+                  className="flex flex-wrap items-end justify-between gap-4 border-b border-portfolio-border pb-4"
+                  id='research-paper'
+                >
+                  {papersResult.records.map(
+                      (paper: PublishedResearchPaper) => (
+                        <article 
+                          className="flex flex-wrap gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center" 
+                          key={paper.id}
+                        >
+                          <div className="min-w-0">
+                            <h3 className="font-serif text-xl leading-snug text-portfolio-text md:text-2xl">
+                              {paper.title}
+                            </h3>
+                            {paper.authors ? (
+                              <p className="mt-2 text-sm leading-6 text-portfolio-muted">{paper.authors}</p>
+                            ) : null}
+                            {paper.publication_name || paper.year ? (
+                              <p className="mt-1 text-sm leading-6 text-portfolio-muted">
+                                {[paper.publication_name, paper.year].filter(Boolean).join(" · ")}
+                              </p>
+                            ) : null}
+                            {paper.abstract ? (
+                              <p className="mt-4 max-w-3xl text-sm leading-7 text-portfolio-muted">
+                                {paper.abstract}
+                              </p>
+                            ) : null}
+
+                            <PaperViewer
+                              className="grid py-8 min-h-11 w-fit items-center border-b border-portfolio-accent px-1"
+                              fileId={`/api/paper/${paper.drive_file_id}`}
+                              title={paper.title}
+                            />
+                          </div>
+                        </article>
+                      )
+                    )
+                  }
+                </div>
+              )
+            }
           </section>
         </div>
       </section>
