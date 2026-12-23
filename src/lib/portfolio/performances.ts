@@ -118,7 +118,7 @@ export async function getAlbumBySlug(slug:string) : Promise <{
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
-    .from("performance")
+    .from("performances")
     .select(
       "id, title, event_name, year, drive_file_id, album_slug, category, is_cover, photo_sort_order"
     )

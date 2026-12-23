@@ -37,12 +37,16 @@ export function AlbumLightbox({ photos }: { photos:AlbumPhoto[] }) {
                         onClick={() => setIndex(i)}
                         className='relative aspect-square overflow-hidden rounded-lg bg-gray-100'
                     >
-                        <Image
-                            src = {`api/image/${photo.drive_file_id}`}
-                            alt=""
-                            fill
-                            className='object-cover transition duration-300 hover:scale-105'
-                        />
+                        <div>
+                            <Image
+                                src = {`/api/image/${photo.drive_file_id}`}
+                                alt={photo.event_name}
+                                fill
+                                className='object-cover transition duration-300 hover:scale-105'
+                                sizes='100vh'
+                                unoptimized
+                            />
+                        </div>
                     </button>
                 ))}
             </div>
@@ -56,7 +60,7 @@ export function AlbumLightbox({ photos }: { photos:AlbumPhoto[] }) {
                     <button
                         onClick= {(e) => { e.stopPropagation(); prevPhoto(); }}
                         className='absolute left-4 rounded-full bg-white/20 px-4 py-2 text-white'
-                        aria-lebel="Previous"
+                        aria-label="Previous"
                     >
                         ‹
                     </button>
@@ -70,7 +74,7 @@ export function AlbumLightbox({ photos }: { photos:AlbumPhoto[] }) {
                             fill
                             className='object-contain'
                             sizes='100vh'
-                            priority
+                            unoptimized
                         />
                     </div>
                     <button

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { google } from "googleapis";
+import { JWT } from "google-auth-library";
 
 const DRIVE_READ_ONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 
@@ -23,11 +24,9 @@ export function getDriveClient() {
     );
   }
 
-  const auth = new google.auth.GoogleAuth({
-    credentials: {
-      client_email: clientEmail,
-      private_key: privateKey,
-    },
+  const auth = new JWT({
+    email: clientEmail,
+    key: privateKey,
     scopes: [DRIVE_READ_ONLY_SCOPE],
   });
 
